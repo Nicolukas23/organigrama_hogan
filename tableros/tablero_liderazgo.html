@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="../data/nav.css">
 <script src="../data/ficha_data.js?v=1791400000"></script>
 <script src="../data/otros_sucesores.js?v=1789144585"></script>
-<script src="../data/sucesor_pairs.js?v=1789144585"></script>
+<script src="../data/sucesor_pairs.js?v=1796000000"></script>
 <script src="../data/sucesor_pendientes.js?v=1789401896"></script>
 <script src="../data/umc_organigrama.js?v=1790870000"></script>
 <script src="../data/tecnologia_organigrama.js?v=1790990000"></script>
@@ -1019,6 +1019,10 @@ function getSubordinates(leaderName, dataset = ALL){
 const SUPABASE_URL = 'https://yxxpjttdmwruyeqiuxzu.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl4eHBqdHRkbXdydXllcWl1eHp1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY4MTQyNzUsImV4cCI6MjEwMjM5MDI3NX0.fxQc7o6Qv8Rvd8-PHJF_R-OEME-hbhbPPDnktjiNi9U';
 
+// Personas que ya no están en la compañía y siguen en la tabla ninebox:
+// Rosero Plazas Alberto Jose (Presidencia).
+const TL_EXCLUIR = new Set(['80870574']);
+
 async function loadSupabaseData(){
   try{
     const hdr = { headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY } };
@@ -1047,7 +1051,7 @@ async function loadSupabaseData(){
     }
 
     // Merge live data into ALL
-    ALL = nbRows.map(r => {
+    ALL = nbRows.filter(r => !TL_EXCLUIR.has(String(r.expediente))).map(r => {
       const copy = { ...r };
       copy.caja = getCajaNum(copy.caja);
       copy.nivel_reporte = copy.nivel_reporte != null ? parseInt(copy.nivel_reporte, 10) : null;
@@ -1117,7 +1121,7 @@ function init(){
   try{
     const el = document.getElementById('DS');
     const raw = el && el.textContent.trim() ? JSON.parse(el.textContent) : [];
-    ALL = raw.map(r => {
+    ALL = raw.filter(r => !TL_EXCLUIR.has(String(r.expediente))).map(r => {
       const copy = { ...r };
       copy.caja = getCajaNum(copy.caja);
       copy.nivel_reporte = copy.nivel_reporte != null ? parseInt(copy.nivel_reporte, 10) : null;

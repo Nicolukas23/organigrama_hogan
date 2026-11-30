@@ -138,7 +138,8 @@
 </footer>
 
 <script src="../data/ficha_data.js?v=1791400000"></script>
-<script src="../data/comite_hogan.js?v=1795800000"></script>
+<script src="../data/comite_hogan.js?v=1796000000"></script>
+<script src="../data/hogan_detalle_extra.js?v=1796000000"></script>
 <script>
 // ── CARGADOR SUPABASE ────────────────────────────────────────────
 // Intenta cargar la data viva desde Supabase. Si falla, usa ficha_data.js estático.
@@ -238,6 +239,9 @@ async function loadSupabaseData(){
     if(Array.isArray(hgDetalleRows) && hgDetalleRows.length && hgDetalleRows[0].data){
       hgDetalleMap=hgDetalleRows[0].data;
     }
+    // Fichas Hogan más nuevas que las de Supabase (data/hogan_detalle_extra.js):
+    // se ponen encima del detalle de tableros_json.hogan_detalle.
+    hgDetalleMap={ ...hgDetalleMap, ...(window.HOGAN_DETALLE_EXTRA||{}) };
 
     Object.keys(informacion).forEach(exp=>{
       const member=hgMap[normWords(informacion[exp].nombre)];
@@ -294,6 +298,16 @@ async function loadSupabaseData(){
         const oport=info&&info.oportunidades;
         if(oport) window.DATA.hogan[exp]={...(window.DATA.hogan[exp]||{}), oportunidades:oport};
       }
+    });
+    // Presidencia: quien no tiene fortalezas/oportunidades en Base General
+    // muestra en "Mapeo de Talento" las de su ficha Hogan (Presidencia_v2.xlsx),
+    // igual que González Sánchez y Rojas Rincón.
+    Object.keys(informacion).forEach(exp=>{
+      const h=window.DATA.hogan[exp];
+      const d=h&&h.detalle;
+      if(!d||d.direccion_corporativa!=='Presidencia') return;
+      if(!h.fortalezas&&d.fortalezas) h.fortalezas=d.fortalezas;
+      if(!h.oportunidades&&d.oportunidades) h.oportunidades=d.oportunidades;
     });
     window.SUCESORES=hijos.map(exp=>({exp,nombre:informacion[exp].nombre}));
     if(window.SUCESORES.length===0)window.SUCESORES.push(...hijos.map(exp=>({exp,nombre:informacion[exp].nombre})));

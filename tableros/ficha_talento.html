@@ -188,7 +188,8 @@
 </footer>
 
 <script src="../data/ficha_data.js?v=1791400000"></script>
-<script src="../data/comite_hogan.js?v=1795800000"></script>
+<script src="../data/comite_hogan.js?v=1796000000"></script>
+<script src="../data/hogan_detalle_extra.js?v=1796000000"></script>
 <script>
 // ── CARGADOR SUPABASE ────────────────────────────────────────────
 // Intenta cargar la data viva desde Supabase. Si falla, usa ficha_data.js estático.
@@ -409,6 +410,9 @@ async function loadSupabaseData(){
     if(Array.isArray(hgDetalleRows) && hgDetalleRows.length && hgDetalleRows[0].data){
       hgDetalleMap=hgDetalleRows[0].data;
     }
+    // Fichas Hogan más nuevas que las de Supabase (data/hogan_detalle_extra.js):
+    // se ponen encima del detalle de tableros_json.hogan_detalle.
+    hgDetalleMap={ ...hgDetalleMap, ...(window.HOGAN_DETALLE_EXTRA||{}) };
 
     const hogan={};
     Object.keys(informacion).forEach(exp=>{
@@ -468,6 +472,16 @@ async function loadSupabaseData(){
         const oport=info&&info.oportunidades;
         if(oport) window.DATA.hogan[exp]={...(window.DATA.hogan[exp]||{}), oportunidades:oport};
       }
+    });
+    // Presidencia: quien no tiene fortalezas/oportunidades en Base General
+    // muestra en "Mapeo de Talento" las de su ficha Hogan (Presidencia_v2.xlsx),
+    // igual que González Sánchez y Rojas Rincón.
+    Object.keys(informacion).forEach(exp=>{
+      const h=window.DATA.hogan[exp];
+      const d=h&&h.detalle;
+      if(!d||d.direccion_corporativa!=='Presidencia') return;
+      if(!h.fortalezas&&d.fortalezas) h.fortalezas=d.fortalezas;
+      if(!h.oportunidades&&d.oportunidades) h.oportunidades=d.oportunidades;
     });
     window.SUCESORES=hijos.map(exp=>({exp,nombre:informacion[exp].nombre}));
     if(SUCESORES.length===0)SUCESORES.push(...hijos.map(exp=>({exp,nombre:informacion[exp].nombre})));
@@ -780,7 +794,10 @@ function renderObjetivos(objs){
   card.style.display='';
   el.style.display='flex';el.style.flexDirection='column';el.style.alignItems='center';
   const items=objs.slice(0,4);
-  el.innerHTML=items.map(o=>'<div class="talent-obj" style="width:100%;max-width:500px;'+(items.length===1?'margin-left:auto;margin-right:auto;':'')+'"><div class="to-talent">'+(o.talento||'—')+'</div><div class="to-obj" style="text-align:center;">'+(o.obj||'—')+'</div></div>').join('');
+  // En la tabla "objetivos" de Supabase la ñ de "dueño" llegó perdida
+  // ("mentalidad de due o"); se corrige al mostrarla.
+  const fixObj=s=>String(s).replace(/\bdue o\b/g,'dueño');
+  el.innerHTML=items.map(o=>'<div class="talent-obj" style="width:100%;max-width:500px;'+(items.length===1?'margin-left:auto;margin-right:auto;':'')+'"><div class="to-talent">'+(o.talento||'—')+'</div><div class="to-obj" style="text-align:center;">'+(o.obj?fixObj(o.obj):'—')+'</div></div>').join('');
 }
 
 function render360(data){
