@@ -452,11 +452,11 @@ function loadFicha(p) {
   if(caja) {
     const box = document.getElementById('nb'+caja);
     if(box) {
-      box.style.border = '3px solid #1e293b';
-      box.style.boxShadow = '0 8px 16px rgba(0,0,0,0.15)';
-      box.style.transform = 'scale(1.05)';
+      box.style.border = 'none';
+      box.style.boxShadow = 'inset 0 0 0 3px #ffffff, 0 6px 14px rgba(0,0,0,0.25)';
+      box.style.transform = 'scale(1)';
       box.style.zIndex = '10';
-      box.innerHTML = `<span style="position:absolute; top:6px; left:8px; opacity:0.7; font-size:11px;">Caja ${caja}</span> <div style="background:#ffffff; color:#1e293b; border-radius:50%; width:40px; height:40px; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:900; box-shadow:0 4px 6px rgba(0,0,0,0.1); border:2px solid #1e293b; margin:auto;">${ini}</div>`;
+      box.innerHTML = `<div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; line-height:1;"><span style="font-size:10px; font-weight:700; opacity:0.85;">Caja ${caja}</span><div style="background:#ffffff; color:#1e293b; border-radius:50%; width:32px; height:32px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; box-shadow:0 2px 4px rgba(0,0,0,0.2);">${ini}</div></div>`;
       document.getElementById('nbText').innerText = 'Ubicación actual: Caja ' + caja;
     }
   }
