@@ -138,7 +138,7 @@
 </footer>
 
 <script src="../data/ficha_data.js?v=1791400000"></script>
-<script src="../data/comite_hogan.js?v=1796000000"></script>
+<script src="../data/comite_hogan.js?v=1796100000"></script>
 <script src="../data/hogan_detalle_extra.js?v=1796000000"></script>
 <script>
 // ── CARGADOR SUPABASE ────────────────────────────────────────────
@@ -187,6 +187,13 @@ function normWords(s){
     .filter(w => !['DE','LA','DEL','LOS','LAS','Y','SAN','SANTA'].includes(w))
     .sort().join(' ');
 }
+
+// Fortalezas/oportunidades de "Mapeo de Talento" (comentarios de calibración y
+// precalibración, no Hogan) que todavía no se han conversado: González Sánchez,
+// Morales Naranjo y Rojas Rincón (Presidencia). Sus resultados Hogan siguen
+// abajo, en "Resultados Prueba Potencial Hogan".
+const MAPEO_PENDIENTE = new Set(['1020751309', '79577126', '79695754']);
+const MAPEO_PENDIENTE_TXT = 'Pendiente por comentarios';
 
 async function loadSupabaseData(){
   try{
@@ -299,16 +306,6 @@ async function loadSupabaseData(){
         if(oport) window.DATA.hogan[exp]={...(window.DATA.hogan[exp]||{}), oportunidades:oport};
       }
     });
-    // Presidencia: quien no tiene fortalezas/oportunidades en Base General
-    // muestra en "Mapeo de Talento" las de su ficha Hogan (Presidencia_v2.xlsx),
-    // igual que González Sánchez y Rojas Rincón.
-    Object.keys(informacion).forEach(exp=>{
-      const h=window.DATA.hogan[exp];
-      const d=h&&h.detalle;
-      if(!d||d.direccion_corporativa!=='Presidencia') return;
-      if(!h.fortalezas&&d.fortalezas) h.fortalezas=d.fortalezas;
-      if(!h.oportunidades&&d.oportunidades) h.oportunidades=d.oportunidades;
-    });
     window.SUCESORES=hijos.map(exp=>({exp,nombre:informacion[exp].nombre}));
     if(window.SUCESORES.length===0)window.SUCESORES.push(...hijos.map(exp=>({exp,nombre:informacion[exp].nombre})));
     // Re-poblar el datalist de búsqueda con la data viva
@@ -414,7 +411,9 @@ function loadFicha(p) {
   };
 
   // 1. Try to read from observaciones first
-  if(obs && obs.fortalezas) {
+  if(MAPEO_PENDIENTE.has(String(p.exp))) {
+    document.getElementById('fortText').innerHTML = MAPEO_PENDIENTE_TXT;
+  } else if(obs && obs.fortalezas) {
     document.getElementById('fortText').innerHTML = formatBullets(obs.fortalezas);
   } else if (h && h.fortalezas) {
     document.getElementById('fortText').innerHTML = formatBullets(h.fortalezas);
@@ -422,7 +421,9 @@ function loadFicha(p) {
     document.getElementById('fortText').innerHTML = 'Sin datos';
   }
 
-  if(obs && obs.oportunidades) {
+  if(MAPEO_PENDIENTE.has(String(p.exp))) {
+    document.getElementById('oportText').innerHTML = MAPEO_PENDIENTE_TXT;
+  } else if(obs && obs.oportunidades) {
     document.getElementById('oportText').innerHTML = formatBullets(obs.oportunidades);
   } else if (h && h.descarriladores) {
     document.getElementById('oportText').innerHTML = formatBullets(h.descarriladores);
