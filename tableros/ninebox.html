@@ -408,13 +408,16 @@ fillSelect('fRegion', unique('region'));
 // Movido a data/otros_sucesores.js (compartido con tablero_liderazgo.html)
 const OTROS_SUCESORES = window.OTROS_SUCESORES || [];
 
-// Multi-select for Direccion
+// Filtro de Dirección: una sola dirección a la vez (marcar una desmarca la
+// anterior; volver a hacer clic en la marcada la quita y se ven todas).
 (function setupDireccionMultiSelect(){
   const container = document.getElementById('direccionSelect');
   const btn = document.getElementById('direccionBtn');
   const list = document.getElementById('direccionList');
   const textEl = document.getElementById('direccionText');
   const countEl = document.getElementById('direccionCount');
+  // Un nombre de dirección largo va en una sola línea (completo en el tooltip).
+  textEl.style.cssText += ';display:inline-block;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;';
   const headerEl = document.getElementById('direccionHeader');
   const dirs = unique('direccion');
   const total = dirs.length;
@@ -426,8 +429,13 @@ const OTROS_SUCESORES = window.OTROS_SUCESORES || [];
       const checked = state.direccion.includes(d);
       opt.innerHTML = '<input type="checkbox" '+(checked?'checked':'')+'><label>'+d+'</label>';
       opt.querySelector('input').addEventListener('change', e => {
-        if(e.target.checked){ if(!state.direccion.includes(d)) state.direccion.push(d); }
-        else { state.direccion = state.direccion.filter(x => x !== d); }
+        if(e.target.checked){
+          state.direccion = [d];
+          list.querySelectorAll('input[type="checkbox"]').forEach(cb => { if(cb !== e.target) cb.checked = false; });
+          container.classList.remove('open');
+        } else {
+          state.direccion = [];
+        }
         updateBtn();
       });
       list.appendChild(opt);
@@ -435,10 +443,11 @@ const OTROS_SUCESORES = window.OTROS_SUCESORES || [];
   }
   function updateBtn(){
     const count = state.direccion.length;
-    countEl.textContent = count === total ? '' : count;
-    countEl.style.display = count === total ? 'none' : '';
-    textEl.textContent = count === 0 ? 'Ninguna' : count === total ? 'Todas' : count + ' de ' + total;
-    headerEl.textContent = count + ' de ' + total + ' seleccionadas';
+    countEl.textContent = '';
+    countEl.style.display = 'none';
+    textEl.textContent = count === 1 ? state.direccion[0] : 'Todas';
+    textEl.title = textEl.textContent;
+    headerEl.textContent = count === 1 ? '1 seleccionada' : 'Elige una dirección';
     state.gerencia = ''; state.jefe = ''; state.page = 1;
     try { updateAllCascading(); } catch(e){ console.error('updateAllCascading error:', e); }
     renderAll();
@@ -451,11 +460,10 @@ const OTROS_SUCESORES = window.OTROS_SUCESORES || [];
   updateBtn();
   btn.addEventListener('click', e => { e.stopPropagation(); container.classList.toggle('open'); });
   document.addEventListener('click', e => { if(!container.contains(e.target)) container.classList.remove('open'); });
-  document.getElementById('dirSelectAll').addEventListener('click', () => {
-    state.direccion = [...dirs];
-    list.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = true);
-    updateBtn();
-  });
+  // Con una sola dirección a la vez, "Todas" no aplica: se oculta y
+  // "Ninguna" (quitar la selección) muestra de nuevo todas.
+  document.getElementById('dirSelectAll').style.display = 'none';
+  document.getElementById('dirClearAll').textContent = 'Quitar';
   document.getElementById('dirClearAll').addEventListener('click', () => {
     state.direccion = [];
     list.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
@@ -537,7 +545,7 @@ function updateJefeFilter(){
     if(ger && d.gerencia !== ger) return false;
     return d.jefe;
   });
-  const jefesRAW = [...new Set(filtered.map(d => d.jefe))].filter(j => j !== 'DE GUSMAO RIBEIRO RODRIGO').sort((a,b)=>a.localeCompare(b,'es'));
+  const jefesRAW = [...new Set(filtered.map(d => d.jefe))].sort((a,b)=>a.localeCompare(b,'es'));
   const normName = n => n.split(/\s+/).filter(Boolean).sort((a,b)=>a.localeCompare(b,'es')).join(' ');
   const byNorm = new Map();
   jefesRAW.forEach(j => byNorm.set(normName(j), j));
@@ -627,9 +635,10 @@ document.getElementById('btnReset').addEventListener('click', ()=>{
   state.search=''; state.direccion=[]; state.gerencia=''; state.jefe=''; state.region=''; state.ciudad='';
   state.sucesor=''; state.nivelReporte=[]; state.caja=null; state.page=1;
   document.getElementById('fSearch').value='';
-  document.querySelectorAll('#direccionList input[type="checkbox"]').forEach(cb=> cb.checked=true);
-  state.direccion = unique('direccion');
+  document.querySelectorAll('#direccionList input[type="checkbox"]').forEach(cb=> cb.checked=false);
+  state.direccion = [];
   document.getElementById('direccionText').textContent='Todas';
+  document.getElementById('direccionHeader').textContent='Elige una dirección';
   document.getElementById('direccionCount').textContent='';
   document.getElementById('direccionCount').style.display='none';
   ['fGerencia','fJefe','fRegion','fCiudad','fSucesor'].forEach(id=> document.getElementById(id).value='');
@@ -1312,8 +1321,9 @@ fSearch.addEventListener('input', ()=>{
     state.direccion=[]; state.gerencia=''; state.jefe='';
    
     state.region=''; state.ciudad=''; state.sucesor='';
-    document.querySelectorAll('#direccionList input[type="checkbox"]').forEach(cb=> cb.checked=true);
-    state.direccion = unique('direccion');
+    document.querySelectorAll('#direccionList input[type="checkbox"]').forEach(cb=> cb.checked=false);
+    state.direccion = [];
+    document.getElementById('direccionText').textContent='Todas';
     ['fGerencia','fJefe','fRegion','fCiudad','fSucesor'].forEach(id=> document.getElementById(id).value='');
   }
   renderSuggestions();
